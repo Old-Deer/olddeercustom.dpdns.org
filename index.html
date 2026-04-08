@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Old_Deer</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c-like.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js"></script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* =========================================
+           1. 全局 CSS 变量定义
+        ========================================= */
+        :root {
+            --bg-gradient: linear-gradient(-45deg, #0f2027, #203a43, #2c5364, #1a2a6c);
+            --accent-color: #4fc3f7;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            /* 网格视图的动态基础尺寸，通过 JS 动态调整 */
+            --grid-item-size: 110px; 
+            --transition-speed: 0.3s;
+        }
+
+        /* =========================================
+           2. 基础重置样式
+        ========================================= */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; 
+        }
+
+        body {
+            height: 100vh;
+            background: var(--bg-gradient);
+            background-size: 400% 400%;
+            animation: gradientMove 18s ease infinite;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: #f0f0f0;
+        }
+
+        /* 动态背景动画 */
+        @keyframes gradientMove {
+            0% { 
+                background-position: 0% 50%; 
+            }
+            50% { 
+                background-position: 100% 50%; 
+            }
+            100% { 
+                background-position: 0% 50%; 
+            }
+        }
+
+        /* =========================================
+           3. 背景粒子层样式
+        ========================================= */
+        #canvas-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* =========================================
+           4. 顶部导航栏样式
+        ========================================= */
+        nav {
+            height: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 50px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        /* 搜索框容器 */
+        .search-group {
+            display: flex;
+            align-items: center;
+            background: var(--glass-bg);
+            padding: 6px 15px;
+            border-radius: 25px;
+            border: 1px solid var(--glass-border);
+        }
+
+        /* 搜索输入框 */
+        .search-group input {
+            background: transparent;
+            border: none;
+            color: white;
+            outline: none;
+            width: 150px;
+            margin-left: 8px;
+        }
+
+        /* 用户导航区域 */
+        .user-nav-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* 用户标签页组 */
+        .user-tabs {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* 单个用户按钮 */
+        .user-btn {
+            padding: 8px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 14px;
+        }
+
+        /* 激活状态的用户按钮 */
+        .user-btn.active {
+            background: var(--accent-color);
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 0 15px var(--accent-color);
+        }
+
+        /* =========================================
+           5. 主内容区样式 (个人名片)
+        ========================================= */
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+        }
+
+        /* 个人资料卡片 */
+        .profile-card {
+            width: 450px;
+            background: rgba(20, 20, 20, 0.4);
+            backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 50px;
+            text-align: center;
+            transform: translateY(0);
+            transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 卡片悬浮特效 */
+        .profile-card:hover { 
+            transform: translateY(-10px); 
+        }
+
+        /* 头像容器 */
+        .avatar-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 25px;
+        }
+
+        /* 头像本体 */
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid var(--accent-color);
+            padding: 5px;
+            object-fit: cover;
+        }
+
+        /* 个人简介框 - 已调整为居中对齐 */
+        .intro-box {
+            font-size: 15px;
+            line-height: 1.8;
+            margin: 20px 0;
+            color: #ccc;
+            height: 110px;
+            overflow-y: auto;
+            white-space: pre-wrap; 
+            text-align: center;  /* 核心需求：文字居中显示 */
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        /* 简介框隐藏滚动条但保留功能 */
+        .intro-box::-webkit-scrollbar { 
+            width: 4px; 
+        }
+        .intro-box::-webkit-scrollbar-thumb { 
+            background: rgba(255,255,255,0.2); 
+            border-radius: 2px; 
+        }
+
+        /* 动作按钮 (如：浏览作品集) */
+        .action-btn {
+            background: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            box-shadow: 0 0 20px var(--accent-color);
+            letter-spacing: 1px;
+        }
+
+        /* =========================================
+           6. 作品集弹出层与模态框样式
+        ========================================= */
+        #mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            z-index: 2000;
+            padding: 30px;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .mask-container {
+            width: 100%;
+            height: 100%;
+            background: #121212;
+            border-radius: 20px;
+            border: 1px solid #333;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* =========================================
+           7. 侧边栏文件列表样式 (支持双视图)
+        ========================================= */
+        .sidebar {
+            width: 320px;
+            border-right: 1px solid #222;
+            display: flex;
+            flex-direction: column;
+            background: #181818;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar-header { 
+            padding: 25px; 
+            background: #1f1f1f; 
+        }
+
+        /* 侧边栏标题工具区 */
+        .header-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 视图切换按钮样式 */
+        .view-toggle-btn {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .view-toggle-btn:hover {
+            color: var(--accent-color);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* 缩放条容器样式 */
+        .zoom-slider-container {
+            display: none; /* 默认在列表模式下隐藏 */
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            background: #000;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            color: #888;
+        }
+
+        /* 激活网格视图时显示缩放条 */
+        .zoom-slider-container.active {
+            display: flex;
+        }
+
+        .zoom-slider-inner {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-search {
+            width: 100%;
+            padding: 10px 15px;
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #fff;
+            margin-top: 15px;
+        }
+
+        /* 文件列表容器 */
+        #file-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            transition: all 0.3s;
+        }
+
+        /* 文件列表滚动条 */
+        #file-list::-webkit-scrollbar { 
+            width: 6px; 
+        }
+        #file-list::-webkit-scrollbar-thumb { 
+            background: #333; 
+            border-radius: 3px; 
+        }
+
+        /* ---------- 列表模式 (目字 - 默认) ---------- */
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            background: rgba(255,255,255,0.02);
+            position: relative;
+        }
+
+        .file-item:hover { 
+            background: rgba(255,255,255,0.08); 
+        }
+        .file-item.active { 
+            background: rgba(79, 195, 247, 0.15); 
+            border-left: 4px solid var(--accent-color); 
+        }
+
+        .file-info { 
+            margin-left: 12px; 
+            flex: 1; 
+            overflow: hidden; 
+        }
+
+        .file-name { 
+            font-size: 13px; 
+            white-space: nowrap; 
+            text-overflow: ellipsis; 
+            overflow: hidden; 
+            width: 100%;
+        }
+
+        /* ---------- 网格模式 (田字 - 动态切换) ---------- */
+        #file-list.grid-view {
+            display: grid;
+            /* 核心：使用动态变量控制网格宽度，实现自由缩放 */
+            grid-template-columns: repeat(auto-fill, minmax(var(--grid-item-size), 1fr));
+            gap: 15px;
+            align-content: start;
+        }
+
+        #file-list.grid-view .file-item {
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            padding: 15px 10px;
+            margin-bottom: 0;
+            /* 高度跟随宽度等比适配 */
+            height: calc(var(--grid-item-size) * 0.9);
+        }
+
+        #file-list.grid-view .file-info {
+            margin-left: 0;
+            margin-top: 12px;
+            width: 100%;
+        }
+
+        #file-list.grid-view .file-item.active {
+            border-left: none;
+            border-bottom: 4px solid var(--accent-color);
+        }
+
+        /* 网格视图下载图标位置重写 */
+        #file-list.grid-view .download-icon {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+        }
+
+        /* 统一的下载按钮基础样式 */
+        .download-icon {
+            opacity: 0;
+            transition: 0.3s;
+            color: var(--accent-color);
+            padding: 5px;
+        }
+        .file-item:hover .download-icon { 
+            opacity: 1; 
+        }
+
+        /* =========================================
+           8. 右侧预览区样式
+        ========================================= */
+        .preview-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #0a0a0a;
+            position: relative;
+        }
+
+        /* 预览区顶部标题栏 */
+        .preview-header {
+            padding: 15px 30px;
+            background: #151515;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #222;
+        }
+
+        /* 预览区主体容器 */
+        .viewer-body {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        /* =========================================
+           9. 核心多媒体组件样式
+        ========================================= */
+        .media-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 视频预览 */
+        video {
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        /* 图片预览 */
+        img.preview-raw {
+            max-width: 90%;
+            max-height: 85%;
+            object-fit: contain;
+            background: var(--bg-gradient);
+            animation: gradientMove 15s infinite;
+        }
+
+        /* 音频播放器外壳 */
+        .audio-visual-box {
+            width: 80%;
+            text-align: center;
+            max-width: 600px;
+        }
+
+        /* 音频可视化画布 */
+        #audio-canvas {
+            width: 100%;
+            height: 200px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+        }
+
+        /* 音频控制面板 */
+        .audio-controls {
+            background: #1f1f1f;
+            padding: 20px 30px;
+            border-radius: 20px;
+            border: 1px solid #333;
+        }
+
+        /* 进度条外壳 */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            margin: 15px 0;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* 进度条填充 */
+        .progress-bar {
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* 时间信息 */
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* 按钮与音量容器 */
+        .ctrl-btns {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        /* 通用图标按钮 */
+        .icon-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .icon-btn:hover { 
+            color: var(--accent-color); 
+            transform: scale(1.1); 
+        }
+
+        /* =========================================
+           10. 滑块组件基础样式 (音量与缩放复用)
+        ========================================= */
+        .volume-slider {
+            -webkit-appearance: none;
+            width: 80px;
+            height: 4px;
+            background: #444;
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        /* 独立定制缩放滑块宽度 */
+        .zoom-slider {
+            width: 100%;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .volume-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+
+        /* =========================================
+           11. 代码预览高亮重置
+        ========================================= */
+        pre {
+            width: 100%;
+            height: 100%;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            font-size: 14px;
+            background: #1e1e1e !important;
+        }
+
+        /* =========================================
+           12. 移动端适配
+        ========================================= */
+        @media (max-width: 900px) {
+            .sidebar { 
+                width: 80px; 
+            }
+            .file-info, .sidebar-header h2, .sidebar-search, .header-title-row .view-toggle-btn { 
+                display: none; 
+            }
+            .profile-card { 
+                width: 90%; 
+                padding: 30px; 
+            }
+            .volume-slider { 
+                width: 60px; 
+            }
+            .zoom-slider-container {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-particles"></canvas>
+
+    <nav>
+        <div class="search-group">
+            <i data-lucide="search" size="18"></i>
+            <input type="text" id="global-search" placeholder="输入 ID 或 昵称..." onkeydown="if(event.key==='Enter') performSearch()">
+        </div>
+
+        <div class="user-nav-container">
+            <button class="icon-btn" onclick="navUser(-1)">
+                <i data-lucide="chevron-left"></i>
+            </button>
+            
+            <div class="user-tabs" id="user-tabs"></div>
+            
+            <button class="icon-btn" onclick="navUser(1)">
+                <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div style="width: 200px; text-align: right;">
+            <i data-lucide="settings" style="cursor:pointer"></i>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="profile-card" id="profile-card">
+            <div class="avatar-wrapper">
+                <img src="" id="user-avatar" class="avatar" alt="Avatar">
+            </div>
+            
+            <h1 id="user-name" style="margin-bottom: 10px; letter-spacing: 2px;">加载中...</h1>
+            <div id="user-tag" style="font-size: 12px; color: var(--accent-color); margin-bottom: 15px;">Cloudflare</div>
+            
+            <div class="intro-box" id="user-bio"></div>
+            
+            <div style="margin-top: 30px;">
+                <button class="action-btn" onclick="handleOpenPortfolio()">
+                    <i data-lucide="folder-open"></i>
+                    浏览作品集
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mask">
+        <div class="mask-container">
+            
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="header-title-row">
+                        <h2 style="font-size: 18px; color: var(--accent-color);">PROJECTS</h2>
+                        <button class="view-toggle-btn" onclick="toggleViewMode()" title="切换列表/网格视图">
+                            <i data-lucide="list" id="view-icon"></i>
+                        </button>
+                    </div>
+
+                    <div class="zoom-slider-container" id="zoom-container">
+                        <i data-lucide="zoom-out" size="14"></i>
+                        <div class="zoom-slider-inner">
+                            <input type="range" class="volume-slider zoom-slider" id="grid-zoom-slider" min="60" max="220" value="110" oninput="handleGridZoom(event)" title="调整网格大小">
+                        </div>
+                        <i data-lucide="zoom-in" size="14"></i>
+                    </div>
+
+                    <input type="text" class="sidebar-search" id="work-filter" placeholder="筛选文件..." oninput="renderFileList()">
+                </div>
+                
+                <div id="file-list"></div>
+            </aside>
+
+            <main class="preview-pane">
+                <header class="preview-header">
+                    <span id="preview-title" style="font-weight: bold; opacity: 0.8;">请选择文件</span>
+                    <div style="display: flex; gap: 15px;">
+                        <button class="icon-btn" onclick="toggleFullscreen()">
+                            <i data-lucide="maximize"></i>
+                        </button>
+                        <button class="icon-btn" onclick="closePortfolio()">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </header>
+                
+                <div class="viewer-body" id="viewer-body">
+                    <div style="text-align: center; opacity: 0.3;">
+                        <i data-lucide="monitor" size="64"></i>
+                        <p style="margin-top: 15px;">选择左侧文件进行实时预览</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * @typedef {Object} AppState
+         * @property {string[]} users - 用户名列表
+         * @property {number} currentIdx - 当前选中用户的索引
+         * @property {string[]} works - 当前用户的作品文件列表
+         * @property {AudioContext|null} audioCtx - 音频上下文对象
+         * @property {AnalyserNode|null} analyser - 音频分析器节点
+         * @property {number|null} animationId - 动画帧的 ID，用于取消动画
+         * @property {HTMLAudioElement} audioObj - 原生音频播放对象
+         * @property {number} volume - 全局音量大小 (0.0 到 1.0)
+         * @property {boolean} isMuted - 全局静音状态标识
+         * @property {string} viewMode - 文件列表视图模式 ('list' | 'grid')
+         * @property {number} gridZoomSize - 网格元素的缩放基准大小(px)
+         */
+
+        /** * 全局状态容器，集中管理页面数据与播放状态
+         * @type {AppState} 
+         */
+        let state = {
+            users: [],
+            currentIdx: 0,
+            works: [],
+            audioCtx: null,
+            analyser: null,
+            animationId: null,
+            audioObj: new Audio(),
+            volume: 0.8,      
+            isMuted: false,   
+            viewMode: 'list', // 默认目字视图
+            gridZoomSize: 110 // 默认缩放大小像素
+        };
+
+        /**
+         * 应用程序入口初始化函数
+         */
+        async function initApp() {
+            // 初始化图标库
+            lucide.createIcons();
+            
+            // 启动背景粒子动画特效
+            initParticles();
+
+            // 尝试获取用户数据配置
+            try {
+                const res = await fetch('./users.json');
+                state.users = res.ok ? await res.json() : ["System"];
+            } catch (e) {
+                // 如果本地没有配置，提供降级默认值
+                state.users = ["Old_Deer", "Guest"];
+            }
+
+            // 加载第一个用户数据
+            loadUser(0);
+            
+            // 绑定全局音频相关事件
+            setupAudioEvents();
+        }
+
+        /**
+         * 初始化并维护基于 Canvas 的粒子背景动画系统
+         */
+        function initParticles() {
+            const canvas = document.getElementById('canvas-particles');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            // 响应式处理 Canvas 尺寸
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            window.onresize = resize;
+            resize();
+
+            /** 独立粒子对象类 */
+            class Particle {
+                constructor() { 
+                    this.reset(); 
+                }
+                
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 2 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.life = Math.random() * 0.5 + 0.5;
+                }
+                
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    // 越界重置机制
+                    if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                        this.reset();
+                    }
+                }
+                
+                draw() {
+                    ctx.fillStyle = `rgba(79, 195, 247, ${this.life * 0.3})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 初始化粒子群
+            for(let i=0; i<80; i++) {
+                particles.push(new Particle());
+            }
+
+            // 渲染主循环
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => { 
+                    p.update(); 
+                    p.draw(); 
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        /**
+         * 载入指定索引用户的详细信息
+         * @param {number} idx 目标用户数组索引
+         */
+        async function loadUser(idx) {
+            state.currentIdx = idx;
+            const name = state.users[idx];
+            
+            // 基础 UI 数据绑定更新
+            document.getElementById('user-name').textContent = name;
+            const avatar = document.getElementById('user-avatar');
+            
+            // 头像容错处理：本地没有则加载 UI-Avatars 的 API 生成默认头像
+            avatar.src = `./res/${name}.png`;
+            avatar.onerror = () => {
+                avatar.src = `https://ui-avatars.com/api/?name=${name}&background=random`;
+            };
+
+            const bio = document.getElementById('user-bio');
+            bio.textContent = "正在同步个人信息...";
+            
+            // 异步请求用户的自述文件内容
+            try {
+                const res = await fetch(`./About/${name}.txt`);
+                if (res.ok) {
+                    const txt = await res.text();
+                    // 拦截路由服务器返回 HTML 报错信息时的容错
+                    bio.textContent = txt.includes('<!DOCTYPE') ? "这个人很懒，什么都没有留下。" : txt;
+                } else {
+                    bio.textContent = "每一个代码，都是通往星辰大海的阶梯。";
+                }
+            } catch { 
+                bio.textContent = "信息加载失败。"; 
+            }
+
+            // 重新渲染导航栏 Tab 页签
+            renderTabs();
+        }
+
+        /**
+         * 渲染导航栏上的用户切换页签组（带动态居中计算逻辑）
+         */
+        function renderTabs() {
+            const container = document.getElementById('user-tabs');
+            container.innerHTML = '';
+            
+            // 智能计算视窗内展示的 Tab (最多显示5个邻近的用户，防止溢出)
+            let start = Math.max(0, state.currentIdx - 2);
+            let end = Math.min(state.users.length - 1, start + 4);
+            
+            if (end - start < 4) {
+                start = Math.max(0, end - 4);
+            }
+
+            // 生成 DOM 节点
+            for (let i = start; i <= end; i++) {
+                const btn = document.createElement('div');
+                btn.className = `user-btn ${i === state.currentIdx ? 'active' : ''}`;
+                btn.textContent = state.users[i];
+                btn.onclick = () => loadUser(i);
+                container.appendChild(btn);
+            }
+        }
+
+        /**
+         * 响应用户上下切换页签按钮的事件处理
+         * @param {number} step 步进值 (+1 或 -1)
+         */
+        function navUser(step) {
+            const target = state.currentIdx + step;
+            if (target >= 0 && target < state.users.length) {
+                loadUser(target);
+            }
+        }
+
+        /**
+         * 打开作品集模态层，拉取用户工程目录结构
+         */
+        async function handleOpenPortfolio() {
+            const mask = document.getElementById('mask');
+            mask.style.display = 'block';
+            
+            // 利用 setTimeout 产生 CSS 过渡动画触发条件
+            setTimeout(() => {
+                mask.style.opacity = '1';
+            }, 50);
+
+            const name = state.users[state.currentIdx];
+            
+            try {
+                // 读取文件目录树配置
+                const res = await fetch(`./UserProject/${name}/files.json`);
+                state.works = res.ok ? await res.json() : [];
+                renderFileList();
+            } catch {
+                state.works = [];
+                renderFileList();
+            }
+        }
+
+        /**
+         * 根据当前过滤条件与视图模式，渲染作品文件列表
+         */
+        function renderFileList() {
+            const list = document.getElementById('file-list');
+            const filter = document.getElementById('work-filter').value.toLowerCase();
+            const filtered = state.works.filter(f => f.toLowerCase().includes(filter));
+            
+            list.innerHTML = filtered.map(file => {
+                // 根据拓展名分配前端的对应类型图标
+                const ext = file.split('.').pop().toLowerCase();
+                let icon = 'file';
+                
+                if(['mp4','webm'].includes(ext)) icon = 'video';
+                if(['mp3','wav','ogg'].includes(ext)) icon = 'music';
+                if(['png','jpg','jpeg','gif', 'webp'].includes(ext)) icon = 'image';
+                if(['cpp','h','js','json','html','css', 'txt'].includes(ext)) icon = 'code';
+
+                // 生成带有动态插值的 HTML 字符串，同时支持列表和网格的结构兼容
+                return `
+                    <div class="file-item" onclick="previewFile('${file}')">
+                        <i data-lucide="${icon}" size="22"></i>
+                        <div class="file-info">
+                            <div class="file-name" title="${file}">${file}</div>
+                        </div>
+                        <i data-lucide="download" class="download-icon" title="下载此文件" onclick="downloadFile(event, '${file}')"></i>
+                    </div>
+                `;
+            }).join('');
+            
+            // 动态挂载新生成的组件图标
+            lucide.createIcons();
+        }
+
+        /**
+         * ----------------------------------------------------
+         * 核心需求一：视图切换逻辑控制
+         * 实现田字（网格）与目字（列表）视图的无缝动态切换
+         * ----------------------------------------------------
+         */
+        function toggleViewMode() {
+            // 翻转全局模式状态
+            state.viewMode = state.viewMode === 'list' ? 'grid' : 'list';
+            
+            const fileList = document.getElementById('file-list');
+            const viewIcon = document.getElementById('view-icon');
+            const zoomContainer = document.getElementById('zoom-container');
+
+            if (state.viewMode === 'grid') {
+                // 进入田字模式
+                fileList.classList.add('grid-view');
+                // 按钮图标更换为“切换回列表”提示的图标
+                viewIcon.setAttribute('data-lucide', 'layout-grid'); 
+                zoomContainer.classList.add('active');
+                
+                // 强制应用当前的网格大小基准
+                applyGridZoom();
+            } else {
+                // 进入目字模式
+                fileList.classList.remove('grid-view');
+                // 按钮图标更换为“切换回网格”提示的图标
+                viewIcon.setAttribute('data-lucide', 'list');
+                zoomContainer.classList.remove('active');
+            }
+            
+            // 刷新切换过后的图标 DOM
+            lucide.createIcons();
+        }
+
+        /**
+         * ----------------------------------------------------
+         * 核心需求二：动态尺寸滑块的事件回调
+         * 响应 input 事件更新 state 并调用样式注入
+         * ----------------------------------------------------
+         * @param {Event} e 鼠标拖动事件对象
+         */
+        function handleGridZoom(e) {
+            state.gridZoomSize = e.target.value;
+            applyGridZoom();
+        }
+
+        /**
+         * 将当前的尺寸比例应用到根级的 CSS 变量上，驱动网格渲染
+         */
+        function applyGridZoom() {
+            document.documentElement.style.setProperty('--grid-item-size', state.gridZoomSize + 'px');
+        }
+
+        /**
+         * 获取文件并在右侧视图进行分发渲染
+         * @param {string} fileName 选中的文件名
+         */
+        async function previewFile(fileName) {
+            const body = document.getElementById('viewer-body');
+            const title = document.getElementById('preview-title');
+            const name = state.users[state.currentIdx];
+            
+            // 拼接标准的资源请求路径
+            const url = `./UserProject/${name}/${fileName}`;
+            const ext = fileName.split('.').pop().toLowerCase();
+
+            title.textContent = `预览: ${fileName}`;
+            
+            // 安全机制：如果之前在播放音频，强制中断分析和内存消耗
+            stopAudioVisualizer(); 
+
+            // 分发控制逻辑 1: 图像预览
+            if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) {
+                body.innerHTML = `
+                    <div class="media-container">
+                        <img src="${url}" class="preview-raw">
+                    </div>`;
+            } 
+            // 分发控制逻辑 2: 视频预览
+            else if (['mp4', 'webm'].includes(ext)) {
+                // 原生 video 带控制条，绑定原生事件同步记录的音量参数
+                body.innerHTML = `
+                    <div class="media-container">
+                        <video controls autoplay id="main-video" onvolumechange="syncVideoVolume(this)">
+                            <source src="${url}" type="video/${ext}">
+                            您的浏览器不支持视频播放，或格式存在异常。
+                        </video>
+                    </div>`;
+                    
+                const vid = document.getElementById('main-video');
+                if (vid) {
+                    vid.volume = state.isMuted ? 0 : state.volume;
+                }
+            }
+            // 分发控制逻辑 3: 音频流媒体与波形可视化
+            else if (['mp3', 'wav', 'ogg'].includes(ext)) {
+                body.innerHTML = `
+                    <div class="media-container">
+                        <div class="audio-visual-box">
+                            <canvas id="audio-canvas"></canvas>
+                            <div class="audio-controls">
+                                <h3 id="audio-name" style="margin-bottom:10px">${fileName}</h3>
+                                
+                                <div class="progress-container" onclick="seekAudio(event)">
+                                    <div class="progress-bar" id="audio-progress"></div>
+                                </div>
+                                
+                                <div class="time-info">
+                                    <span id="time-cur">00:00</span>
+                                    <span id="time-dur">00:00</span>
+                                </div>
+                                
+                                <div class="ctrl-btns">
+                                    <div style="width: 100px;"></div> 
+                                    
+                                    <button class="icon-btn" onclick="toggleAudio()">
+                                        <i data-lucide="play" id="play-icon" size="28"></i>
+                                    </button>
+                                    
+                                    <div style="display:flex; align-items:center; gap:8px; width:100px; justify-content: flex-end;">
+                                        <button class="icon-btn" onclick="toggleMute()">
+                                            <i data-lucide="volume-2" id="vol-icon" size="18"></i>
+                                        </button>
+                                        <input type="range" class="volume-slider" id="media-volume" min="0" max="1" step="0.01" value="${state.isMuted ? 0 : state.volume}" oninput="handleVolumeChange(event)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                    
+                lucide.createIcons();
+                // 应用和同步现有的全局音量和图标 UI
+                applyVolumeUI(); 
+                // 启动频谱动画
+                initAudioVisualizer(url);
+            }
+            // 分发控制逻辑 4: 文本或代码类型文件预览
+            else if (['cpp', 'h', 'c', 'js', 'html', 'css', 'json', 'txt'].includes(ext)) {
+                try {
+                    const fRes = await fetch(url);
+                    const content = await fRes.text();
+                    // 转义操作防止代码被 HTML 解析产生 XSS 风险
+                    const safeContent = content
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;");
+                    
+                    const codeLang = ext === 'h' ? 'cpp' : ext;
+                    
+                    body.innerHTML = `
+                        <pre><code class="language-${codeLang}">${safeContent}</code></pre>
+                    `;
+                    // 调用 Prismjs 服务端完成代码染色
+                    Prism.highlightAll();
+                } catch { 
+                    body.innerHTML = "读取文本失败，服务器或网络异常。"; 
+                }
+            } 
+            // 分发控制逻辑 5: 未适配的格式保底输出
+            else {
+                body.innerHTML = `
+                    <div style="opacity:0.5; text-align: center;">
+                        <i data-lucide="file-warning" size="48" style="margin-bottom: 10px;"></i>
+                        <p>该格式 (.${ext}) 暂不支持在线解析预览。</p>
+                        <p>请点击文件列表右侧按钮直接下载至本地查看。</p>
+                    </div>`;
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * 监听音量滑块变化
+         * @param {Event} e input触发的事件实例
+         */
+        function handleVolumeChange(e) {
+            let val = parseFloat(e.target.value);
+            state.volume = val;
+            state.isMuted = (val === 0);
+            applyVolumeUI();
+        }
+
+        /**
+         * 控制全局静音开关
+         */
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            const slider = document.getElementById('media-volume');
+            if (slider) {
+                slider.value = state.isMuted ? 0 : state.volume;
+            }
+            applyVolumeUI();
+        }
+
+        /**
+         * 更新音量相关的组件界面与状态分发
+         */
+        function applyVolumeUI() {
+            const actualVol = state.isMuted ? 0 : state.volume;
+            
+            // 实时应用到原生音频 API
+            state.audioObj.volume = actualVol;
+            
+            // 切换合理的音量图标反馈状态
+            const icon = document.getElementById('vol-icon');
+            if (icon) {
+                if (actualVol === 0) {
+                    icon.setAttribute('data-lucide', 'volume-x');
+                } else if (actualVol < 0.5) {
+                    icon.setAttribute('data-lucide', 'volume-1');
+                } else {
+                    icon.setAttribute('data-lucide', 'volume-2');
+                }
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * 响应 video 控件调音事件
+         * 同步回全局变量，实现音视同步记忆
+         * @param {HTMLVideoElement} vid 当前的视频实例
+         */
+        function syncVideoVolume(vid) {
+            state.volume = vid.volume;
+            state.isMuted = vid.muted || vid.volume === 0;
+        }
+
+        /**
+         * 设置播放器时钟等生命周期事件绑定
+         */
+        function setupAudioEvents() {
+            state.audioObj.ontimeupdate = () => {
+                const cur = state.audioObj.currentTime;
+                const dur = state.audioObj.duration || 0;
+                const prog = document.getElementById('audio-progress');
+                
+                // 实时更新填充宽度
+                if(prog) {
+                    prog.style.width = (cur / dur * 100) + '%';
+                }
+                
+                const curEl = document.getElementById('time-cur');
+                const durEl = document.getElementById('time-dur');
+                
+                if(curEl) curEl.textContent = formatTime(cur);
+                if(durEl && dur) durEl.textContent = formatTime(dur);
+            };
+
+            // 监听播完释放播放器 UI 状态
+            state.audioObj.onended = () => {
+                const icon = document.getElementById('play-icon');
+                if(icon) {
+                    icon.setAttribute('data-lucide', 'play');
+                }
+                lucide.createIcons();
+            };
+        }
+
+        /**
+         * 构建并开启 WebAudio API 数据获取流水线
+         * @param {string} url 将要分析的媒体源链接
+         */
+        function initAudioVisualizer(url) {
+            // 单例模式复用 AudioContext 减少内存泄漏
+            if (!state.audioCtx) {
+                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                state.analyser = state.audioCtx.createAnalyser();
+                
+                const source = state.audioCtx.createMediaElementSource(state.audioObj);
+                source.connect(state.analyser);
+                state.analyser.connect(state.audioCtx.destination);
+            }
+            
+            // 装载介质并开始播放
+            state.audioObj.src = url;
+            state.audioObj.play().catch(e => {
+                console.log("浏览器自动播放安全策略拦截了当前媒体的播放尝试。", e);
+            });
+            
+            // 解决 Chrome 系下由于非交互唤起导致的 Context 挂起问题
+            if(state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+            
+            // 进入帧绘图渲染队列
+            drawVisualizer();
+        }
+
+        /**
+         * 控制可视化频谱的绘制引擎函数
+         */
+        function drawVisualizer() {
+            const canvas = document.getElementById('audio-canvas');
+            if(!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            // 设置频谱精细度
+            state.analyser.fftSize = 256;
+            
+            const bufferLength = state.analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            const draw = () => {
+                state.animationId = requestAnimationFrame(draw);
+                // 提取瞬时频域数据
+                state.analyser.getByteFrequencyData(dataArray);
+
+                // 刷黑布防止残影
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // 根据采样槽长智能切分宽度
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
+
+                // 遍历渲染单根波段
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = dataArray[i] / 1.5;
+                    
+                    // 基于波峰动态渲染渐变蓝色
+                    ctx.fillStyle = `rgb(79, 195, ${barHeight + 100})`;
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    
+                    x += barWidth + 1;
+                }
+            };
+            
+            draw();
+        }
+
+        /**
+         * 用户交互处理：音乐暂停/继续
+         */
+        function toggleAudio() {
+            const icon = document.getElementById('play-icon');
+            if (state.audioObj.paused) {
+                state.audioObj.play();
+                icon.setAttribute('data-lucide', 'pause');
+            } else {
+                state.audioObj.pause();
+                icon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        /**
+         * 用户交互处理：进度条跳跃
+         * @param {MouseEvent} e 鼠标点击位置
+         */
+        function seekAudio(e) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            // 比例运算跳点
+            const percent = (e.clientX - rect.left) / rect.width;
+            state.audioObj.currentTime = percent * state.audioObj.duration;
+        }
+
+        /**
+         * 页面离开或释放组件时切断高消耗资源动画帧
+         */
+        function stopAudioVisualizer() {
+            state.audioObj.pause();
+            if(state.animationId) {
+                cancelAnimationFrame(state.animationId);
+            }
+        }
+
+        /**
+         * 辅助函数集：将秒级数值转译为人类友好的时间格式
+         * @param {number} sec 秒数
+         * @returns {string} 格式化 MM:SS 文本
+         */
+        function formatTime(sec) {
+            if (isNaN(sec) || !sec) return "00:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        /**
+         * 使用 a 标签 API 执行浏览器静态资源强行下载机制
+         * @param {Event} e DOM 事件本身
+         * @param {string} fileName 要下载的目标路径映射
+         */
+        function downloadFile(e, fileName) {
+            // 防止父级 div 的 previewFile 被误触发
+            e.stopPropagation();
+            
+            const name = state.users[state.currentIdx];
+            const url = `./UserProject/${name}/${fileName}`;
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            
+            // 添加至文档内激活属性后销毁，模拟原生点击
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        /**
+         * 关闭当前的作品模态弹窗，执行垃圾回收准备
+         */
+        function closePortfolio() {
+            const mask = document.getElementById('mask');
+            mask.style.opacity = '0';
+            
+            // 挂起音频硬件占用
+            stopAudioVisualizer();
+            
+            // 等待淡出动画做完，真正 display none 卸载元素树
+            setTimeout(() => {
+                mask.style.display = 'none';
+                document.getElementById('viewer-body').innerHTML = '';
+            }, 400);
+        }
+
+        /**
+         * HTML5 规范的全屏沉浸体验呼起接口封装
+         */
+        function toggleFullscreen() {
+            const el = document.getElementById('viewer-body');
+            
+            if (!document.fullscreenElement) {
+                el.requestFullscreen().catch(err => {
+                    alert(`浏览器策略拦截了全屏操作：${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        /**
+         * 根据顶部搜索输入框精准路由至目标用户信息页
+         */
+        function performSearch() {
+            const val = document.getElementById('global-search').value.trim();
+            if (!val) return;
+            
+            const idx = state.users.findIndex(u => u.toLowerCase() === val.toLowerCase());
+            if (idx !== -1) {
+                loadUser(idx);
+            } else {
+                alert("在配置库中未找到该名称的用户开发者，请重试！");
+            }
+        }
+
+        // 生命注入
+        window.onload = initApp;
+    </script>
+</body>
+</html>
